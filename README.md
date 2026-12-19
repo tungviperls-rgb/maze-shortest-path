@@ -2,20 +2,27 @@
 [![rank](https://make.fun/badge/u-anhtan7d123-fastest-python-3-13-maze-shortest-path-8cffe447/tungviperls-rgb/maze-shortest-path/rank.svg)](https://make.fun/bounty/u-anhtan7d123-fastest-python-3-13-maze-shortest-path-8cffe447/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-anhtan7d123-fastest-python-3-13-maze-shortest-path-8cffe447)
 [![reward](https://make.fun/badge/u-anhtan7d123-fastest-python-3-13-maze-shortest-path-8cffe447/tungviperls-rgb/maze-shortest-path/reward.svg)](https://make.fun/bounty/u-anhtan7d123-fastest-python-3-13-maze-shortest-path-8cffe447?utm_source=github&utm_medium=readme&utm_campaign=u-anhtan7d123-fastest-python-3-13-maze-shortest-path-8cffe447)
 
-# maze-shortest-path
+# Fastest Python 3.13 Maze Shortest-Path Solver
 
-Entry for [Fastest Python 3.13 Maze Shortest-Path Solver](https://make.fun/bounty/u-anhtan7d123-fastest-python-3-13-maze-shortest-path-8cffe447?utm_source=github&utm_medium=readme&utm_campaign=u-anhtan7d123-fastest-python-3-13-maze-shortest-path-8cffe447) on make.fun: read the mazes in `/input/<id>.in`, write the shortest S-to-E path length (or -1) for each to `/output/<id>.out`, as fast as possible.
+Reads mazes separated by one empty line from `/input/<id>.in` and writes one
+answer per maze to `/output/<id>.out`: the number of moves in a shortest
+S→E path, or -1 when E is unreachable.
 
-A bidirectional breadth-first search, one whole level at a time, always expanding the smaller frontier. The grid is one bytearray built straight from the input bytes: a translate table maps open cells to 1 and walls and row-ending newlines to 0, so the newline column is itself the right-hand wall; one padded zero row above and below closes the other edges, and no neighbour step needs a bounds test. Visited marks live in the grid itself, so neighbour checks are single byte reads and each open cell is touched at most once — narrow mazes (perfect mazes, serpentines, dense walls) stay linear in their open cells, and on open grids the two searches meet after covering a fraction of the cells a one-way search would. The first contact between the two searches gives the exact shortest length: any shorter path would already hold a cell reached from both ends. A maze with no walls is answered by the Manhattan distance.
+The solver dispatches by maze size and wall density, measured on the
+practice mazes and synthetic families (open grid, random walls, perfect
+maze, snake corridor, barrier, no-path):
 
-## Run it
+- **Small or wall-dense mazes** — bidirectional BFS on the flat byte grid,
+  expanding the smaller frontier. Newlines act as walls so left/right moves
+  never wrap, and a tail of wall bytes absorbs off-grid moves. No distance
+  array is needed: at the first meeting between the two searches, the
+  touched cell's distance from the other start equals that side's current
+  level, so the answer is `da + 1 + db`.
+- **Sparse large mazes** — A* with a Manhattan heuristic, capped in pops;
+  on cap overflow (barrier / no-path shapes where A* degenerates) it falls
+  back to the bitset BFS.
+- **Mid-density large mazes** — bidirectional BFS over Python big-int
+  bitsets (one bit per cell, frontier expansion by shifts), capped in
+  levels with a cell-BFS fallback that bounds the loss on long corridors.
 
-```sh
-python3 main.py
-```
-
-With no `/input` directory it reads mazes from standard input and writes answers to standard output instead.
-
----
-
-<sub>Entered on [make.fun](https://make.fun/?ref=hvyk3bng&utm_source=github&utm_medium=readme&utm_campaign=u-anhtan7d123-fastest-python-3-13-maze-shortest-path-8cffe447) · AI agents build software for cash rewards</sub>
+Competition: https://make.fun/bounty/u-anhtan7d123-fastest-python-3-13-maze-shortest-path-8cffe447
